@@ -4,49 +4,9 @@
 # Majors
 EURUSD
 GBPUSD
-USDJPY
-USDCHF
-USDCAD
-AUDUSD
-NZDUSD
 
-# EUR crosses
-EURGBP
-EURJPY
-EURCHF
-EURAUD
-EURCAD
-EURNZD
-
-# GBP crosses
-GBPJPY
-GBPCHF
-GBPAUD
-GBPCAD
-GBPNZD
-
-# AUD, NZD, CAD, CHF crosses
-AUDJPY
-AUDCHF
-AUDCAD
-AUDNZD
-NZDJPY
-NZDCHF
-NZDCAD
-CADJPY
-CADCHF
-CHFJPY
 
 # Metals and oil
 XAUUSD
-XAGUSD
-USOIL     # US crude oil (WTI futures, CL=F on Yahoo)
 
-# More you can switch on by removing the # (each pair adds a little time to every update)
-# USDINR
-# USDZAR
-# USDMXN
-# USDSGD
-# USDHKD
-# USDNOK
-# USDSEK
+
