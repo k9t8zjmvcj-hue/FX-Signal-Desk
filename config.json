@@ -9,7 +9,7 @@
   },
   "workflow": {
     "plan": "15m",
-    "setup": "15m",
+    "setup": "5m",
     "execute": "5m",
     "precision": "1m",
     "use_precision": true
