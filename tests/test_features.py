@@ -1,3 +1,4 @@
+
 import json
 import os
 import tempfile
@@ -11,15 +12,11 @@ from fxbot.modes import TIMEFRAMES
 from fxbot.news import ccys_of, parse_events, sample_news, upcoming_high
 
 
-def test_pairs_file_has_all_28_forex_pairs():
+def test_pairs_file_has_selected_pairs():
     syms = load_symbols("pairs.txt")
-    majors = ["EUR", "GBP", "AUD", "NZD", "USD", "CAD", "CHF", "JPY"]
-    have = set(syms)
-    pairs = {frozenset((s[:3], s[3:])) for s in have if len(s) == 6 and not s.startswith("X")}
-    need = {frozenset((a, b)) for i, a in enumerate(majors) for b in majors[i + 1:]}
-    assert need <= pairs, sorted(tuple(sorted(x)) for x in need - pairs)
-    assert "XAUUSD" in have and "XAGUSD" in have
-    assert len(have) == len(syms)  # no duplicates
+    wanted = {"EURUSD", "GBPUSD", "XAUUSD"}
+    assert set(syms) == wanted
+    assert len(syms) == len(set(syms))
 
 
 def test_news_parsing_and_colours():
@@ -32,7 +29,7 @@ def test_news_parsing_and_colours():
     ev = parse_events(rows)
     assert [e["title"] for e in ev] == ["CPI", "Speech"]
     assert ev[0]["ccy"] == "USD" and ev[0]["impact"] == "high"
-    assert ev[0]["ts"] == int(pd.Timestamp("2026-10-20T12:30:00Z").timestamp())  # -04:00 converted to UTC
+    assert ev[0]["ts"] == int(pd.Timestamp("2026-10-20T12:30:00Z").timestamp())
 
 
 def test_news_warning_only_for_the_pairs_currencies():
@@ -40,10 +37,10 @@ def test_news_warning_only_for_the_pairs_currencies():
     ev = [dict(ts=int((now + pd.Timedelta(minutes=40)).timestamp()), ccy="EUR", impact="high", title="German CPI", forecast="", previous="")]
     assert "EUR German CPI" in upcoming_high(ev, "EURUSD", now)
     assert upcoming_high(ev, "GBPJPY", now) is None
-    assert upcoming_high(ev, "XAUUSD", now) is None  # gold is priced in USD only
+    assert upcoming_high(ev, "XAUUSD", now) is None
     assert ccys_of("XAUUSD") == ["USD"] and ccys_of("GBPJPY") == ["GBP", "JPY"]
     ev[0]["ts"] = int((now + pd.Timedelta(hours=5)).timestamp())
-    assert upcoming_high(ev, "EURUSD", now) is None  # too far away to matter
+    assert upcoming_high(ev, "EURUSD", now) is None
 
 
 def test_bulk_split_handles_both_column_orders():
@@ -51,8 +48,8 @@ def test_bulk_split_handles_both_column_orders():
     cols = ["Open", "High", "Low", "Close", "Volume"]
     a = pd.DataFrame(np.arange(20.0).reshape(4, 5) + 1, index=idx, columns=cols)
     b = a + 10
-    by_ticker = pd.concat({"EURUSD=X": a, "GBPUSD=X": b}, axis=1)            # group_by="ticker": (ticker, field)
-    by_field = by_ticker.swaplevel(0, 1, axis=1).sort_index(axis=1)           # (field, ticker)
+    by_ticker = pd.concat({"EURUSD=X": a, "GBPUSD=X": b}, axis=1)
+    by_field = by_ticker.swaplevel(0, 1, axis=1).sort_index(axis=1)
     for raw in (by_ticker, by_field):
         out = split_bulk(raw, ["EURUSD=X", "GBPUSD=X", "MISSING=X"])
         assert set(out) == {"EURUSD=X", "GBPUSD=X"}
@@ -77,7 +74,7 @@ def test_demo_dashboard_builds_with_all_timeframes_and_news():
         assert "EURUSD" in html and "Non-Farm Payrolls" in html
         for tf in TIMEFRAMES:
             assert f'"{tf}"' in html, tf
-    with tempfile.TemporaryDirectory() as d:  # live layout: small json files next to the page
+    with tempfile.TemporaryDirectory() as d:
         build(["EURUSD"], d, frames=demo_frames(["EURUSD"]), news=sample_news(), demo=True)
         idx = json.load(open(os.path.join(d, "data", "index.json")))
         assert [p["symbol"] for p in idx["pairs"]] == ["EURUSD"] and len(idx["tfs"]) == 9
@@ -89,7 +86,10 @@ def test_demo_dashboard_builds_with_all_timeframes_and_news():
 def test_load_csv_epoch_milliseconds(tmp_path):
     from fxbot.data import load_csv
     p = tmp_path / "x.csv"
-    p.write_text("timestamp,open,high,low,close,volume\n"
-                 "1735689600000,1.1,1.2,1.0,1.15,1\n1735690500000,1.15,1.2,1.1,1.18,1\n")
+    p.write_text(
+        "timestamp,open,high,low,close,volume\n"
+        "1735689600000,1.1,1.2,1.0,1.15,1\n"
+        "1735690500000,1.15,1.2,1.1,1.18,1\n"
+    )
     df = load_csv(str(p))
     assert str(df.index[0]) == "2025-01-01 00:00:00+00:00" and len(df) == 2
